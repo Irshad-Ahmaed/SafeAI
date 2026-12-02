@@ -1,48 +1,53 @@
-## Your take-home: Grounded or not
+# SafeAI · Grounded or not
 
-About 60 min
+SafeAI checks whether a support team's AI answer is backed by its policy. Give it the policy and the answer as two text files. It prints a verdict for each claim it detects and quotes the policy passage for every supported claim.
 
-A lot of this job is telling a good model answer from a confident wrong one. This is a small version of that.
+## Run it locally
 
+1. Install **Python 3.10 or newer**. Run `python --version` in a terminal to check. If your system uses `python3` (macOS or Linux) or `py -3` (Windows), use that command in place of `python` below. The checker uses the Python standard library and runs offline without an API key.
 
+2. Get the project. With Git installed, run the following commands. You can also download the ZIP from GitHub, extract it, and open a terminal in the folder containing `cli.py`.
 
-A support team's AI assistant answers customers from a policy document. Sometimes it adds things the policy never says.
+   ```sh
+   git clone https://github.com/Irshad-Ahmaed/SafeAI.git
+   cd SafeAI
+   ```
 
+3. Run the mixed example from the project folder.
 
+   ```sh
+   python cli.py examples/policy.txt examples/mixed.txt
+   ```
 
-Build a small checker: give it a reference document and an AI answer, and it says which parts of the answer the document supports and which it doesn't.
+   Expected output:
 
-### The coreall we need
+   ```text
+   [supported] Unopened items may be returned within 30 days of delivery
+     Policy: Unopened items may be returned within 30 days of delivery.
+   [unsupported] return shipping is free.
+   ```
 
-- A function or CLI that takes a reference text and an answer, and returns a verdict for each claim
-- Three example cases you wrote yourself: one supported, one not, one in between
-- A test or two that runs them
+The example answer makes two promises in one sentence. The policy gives a return window for unopened items. It says nothing about who pays for shipping.
 
-### Stretchesoptional
+## Check your own answer
 
-- Flag required facts the answer left out
-- More cases: contradicts the reference, off topic
-- A short note on where your checker gets it wrong
+Save the policy as `my-policy.txt` and the answer as `my-answer.txt`. Use nonempty UTF-8 plain text files. Pass the policy first and the answer second. Quote paths that contain spaces.
 
-### Good to know
+```sh
+python cli.py "my-policy.txt" "my-answer.txt"
+```
 
-- No paid API is needed; simple deterministic checks are fine
-- Any language
-- The core is all we need. The stretches are optional, and skipping them does not count against you.
-- Use Codex to build it. If you're unsure where to start, ask it to read the brief and propose a plan, then push back on the plan.
-- Aim for about an hour. If you get stuck or run out of time, submit what you have and tell us where you stopped.
-- Put it in a public Git repository, with no secrets or employer code in it.
+- **Supported** means the checker found matching policy wording and can show the source passage.
+- **Unsupported** means the checker could not establish support. A genuine paraphrase can receive this verdict. For example, “Returns are free” and “There is no charge for returns” express the same idea in different words.
 
-### A good submission
+The checker uses deterministic rules for short English texts. It recognizes common conditions and exceptions. Complex sentences can receive one combined verdict, and a distant exception can be missed.
 
-- It runs with one command
-- It has a test or two
-- We can follow what you did
-- You tell us one thing you'd change
+## Run the tests
 
-### What we read for
+```sh
+python -m unittest -v
+```
 
-- Does it run?
-- Can we follow it?
-- Did you check your own work?
-- Can you tell us what you'd do differently?
+A successful run ends with `OK`. Tests cover the three example answers, changed policy details, conflicting statements, and command-line output.
+
+For the matching rules and what I would improve, see [USAGE.md](USAGE.md). The original assignment is in [BRIEF.md](BRIEF.md).
