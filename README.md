@@ -42,6 +42,34 @@ python cli.py "my-policy.txt" "my-answer.txt"
 
 The checker uses deterministic rules for short English texts. It recognizes common conditions and exceptions. Complex sentences can receive one combined verdict, and a distant exception can be missed.
 
+## How it works
+
+1. **Find claims and preserve their context.** The same parser reads the policy and the answer. It splits sentences, bullets, and some independent clauses. It keeps recognized conditions attached so that a rule under “For domestic orders only” cannot, by itself, support a promise about every order.
+2. **Build an index of policy evidence.** The checker pairs each normalized policy claim with its first original passage. It ignores differences such as prose capitalization and extra spaces, but preserves details such as `30` versus `60` days and `8 MB` versus `8 Mb`. If it detects directly opposing statements such as “Shipping is free” and “Shipping is not free,” it removes both from the index.
+3. **Judge each answer claim.** The checker looks up its normalized wording in the index. A match gives a supported verdict with the original excerpt. A miss gives an unsupported verdict. Results stay in answer order, so the reader can see exactly where an answer introduces an extra promise.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant CLI as cli.py
+    participant Checker as checker.py
+    participant Parser as claim_parser.py
+    CLI->>Checker: check(reference, answer)
+    Checker->>Parser: iter_claims(reference)
+    Parser-->>Checker: Policy claims with original passages
+    Checker->>Checker: Index evidence and remove direct conflicts
+    Checker->>Parser: iter_claims(answer)
+    loop For each detected answer claim
+        Parser-->>Checker: Next claim
+        Checker->>Checker: Look up evidence and record verdict
+    end
+    Checker-->>CLI: Verdicts in answer order
+    CLI->>CLI: Print each claim, status, and available evidence
+```
+
+The [CLI](cli.py) owns file input and terminal output. Python callers can pass strings directly to [`check`](checker.py) and receive a list of `Verdict` objects with `claim`, `status`, and `evidence` fields. The [claim parser](claim_parser.py) handles text boundaries and policy conditions for both entry points.
+
 ## Run the tests
 
 ```sh
